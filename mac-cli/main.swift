@@ -195,16 +195,10 @@ struct SubtitleExtractorCLI: ParsableCommand {
         
             // Handle the list-languages flag
         if listLanguages {
-            // Get supported languages using VNRecognizeTextRequest
-            let request = VNRecognizeTextRequest()
+            var request = RecognizeTextRequest()
             request.recognitionLevel = recognitionLevel == "fast" ? .fast : .accurate
-            
-            do {
-                let supportedLanguages = try request.supportedRecognitionLanguages()
-                logger.supportedLanguages(supportedLanguages)
-            } catch {
-                logger.error("Failed to get supported languages: \(error.localizedDescription)")
-            }
+            let supportedLanguages = request.supportedRecognitionLanguages
+            logger.supportedLanguages(supportedLanguages.map { $0.minimalIdentifier })
             return
         }
         
@@ -501,39 +495,29 @@ class SubtitleExtractor {
     // MARK: - OCR Processing
     
     private func performOCR(on cgImage: CGImage) async -> String {
-        let requestHandler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        
         do {
-            let request = VNRecognizeTextRequest()
-            // Set recognition level based on configuration
+            var request = RecognizeTextRequest()
             request.recognitionLevel = recognitionLevel == "fast" ? .fast : .accurate
             request.usesLanguageCorrection = true
-            
-            // Use configured language or default
+
             if let language = self.language {
-                request.recognitionLanguages = [language]
+                request.recognitionLanguages = [Locale.Language(identifier: language)]
                 logger.debug("Using specified language: \(language)")
             } else {
-                // Default behavior - using system default language
-                logger.debug("Using system default language")
+                request.automaticallyDetectsLanguage = true
+                logger.debug("Using automatic language detection")
             }
-            
-            // Apply region of interest if specified
+
             if let roi = regionOfInterest {
-                request.regionOfInterest = roi
+                request.regionOfInterest = NormalizedRect(normalizedRect: roi)
             }
-            
-            try requestHandler.perform([request])
-            
-            // Get observations from request results
-            guard let observations = request.results else { return "" }
-            
-            // Extract the recognized text
+
+            let observations = try await request.perform(on: cgImage)
+
             let recognizedStrings = observations.compactMap { observation in
                 observation.topCandidates(1).first?.string
             }
-            
-            // Join the recognized text into a single string
+
             return recognizedStrings.joined(separator: " ")
         } catch {
             logger.error("Failed to perform OCR: \(error.localizedDescription)")
