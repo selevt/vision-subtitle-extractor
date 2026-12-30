@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD3A5"/>
+      <stop offset="1" stop-color="#FD6585"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFDF7"/>
+      <stop offset="1" stop-color="#FFEFD9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background squircle -->
+  <rect x="64" y="64" width="896" height="896" rx="224" fill="url(#bg)"/>
+
+  <!-- foreground: bbox y 66..796, shifted +81 so top/bottom margins are equal (83px) -->
+  <g transform="translate(0, 81)">
+  <!-- sparkles -->
+  <path d="M222 250 Q222 274 246 274 Q222 274 222 298 Q222 274 198 274 Q222 274 222 250 Z" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M806 200 Q806 220 826 220 Q806 220 806 240 Q806 220 786 220 Q806 220 806 200 Z" fill="#FFFFFF" opacity="0.95"/>
+
+  <!-- antenna stalk -->
+  <path d="M512 306 L512 208" stroke="#3A3F5C" stroke-width="24" stroke-linecap="round"/>
+  <!-- heart on antenna -->
+  <path d="M512 208 C 470 168 444 142 444 112 C 444 86 463 66 488 66 C 500 66 509 72 512 78 C 515 72 524 66 536 66 C 561 66 580 86 580 112 C 580 142 554 168 512 208 Z" fill="#FF4D6D"/>
+
+  <!-- TV feet -->
+  <rect x="272" y="744" width="92" height="52" rx="24" fill="#3A3F5C"/>
+  <rect x="660" y="744" width="92" height="52" rx="24" fill="#3A3F5C"/>
+
+  <!-- TV body -->
+  <rect x="172" y="300" width="680" height="460" rx="56" fill="#3A3F5C"/>
+  <!-- screen -->
+  <rect x="212" y="340" width="600" height="380" rx="36" fill="url(#screen)"/>
+
+  <!-- blush -->
+  <ellipse cx="356" cy="532" rx="36" ry="22" fill="#FFB3C1"/>
+  <ellipse cx="668" cy="532" rx="36" ry="22" fill="#FFB3C1"/>
+
+  <!-- eyes -->
+  <ellipse cx="416" cy="474" rx="26" ry="36" fill="#3A3F5C"/>
+  <ellipse cx="608" cy="474" rx="26" ry="36" fill="#3A3F5C"/>
+  <circle cx="407" cy="462" r="8" fill="#FFFFFF"/>
+  <circle cx="599" cy="462" r="8" fill="#FFFFFF"/>
+
+  <!-- smile -->
+  <path d="M462 546 Q512 598 562 546" stroke="#3A3F5C" stroke-width="22" stroke-linecap="round" fill="none"/>
+
+  <!-- caption bars -->
+  <rect x="312" y="636" width="400" height="30" rx="15" fill="#3A3F5C" opacity="0.85"/>
+  <rect x="382" y="682" width="260" height="24" rx="12" fill="#3A3F5C" opacity="0.55"/>
+  </g>
+</svg>
