@@ -8,6 +8,7 @@
 	} from 'video-area-selection';
 	import { applyTemplate } from 'video-area-selection/format';
 	import type { RoiData } from '$lib/profiles';
+	import { describeRoi, formatPreciseTime } from '$lib/format';
 	import VideoTimelineControls from './VideoTimelineControls.svelte';
 
 	let {
@@ -19,7 +20,8 @@
 		startTimeMs,
 		endTimeMs,
 		onStartTimeChange,
-		onEndTimeChange
+		onEndTimeChange,
+		onDurationChange
 	}: {
 		video: string;
 		template?: string;
@@ -30,6 +32,7 @@
 		endTimeMs: number | undefined;
 		onStartTimeChange?: (value: number | undefined) => void;
 		onEndTimeChange?: (value: number | undefined) => void;
+		onDurationChange?: (duration: number) => void;
 	} = $props();
 
 	let videoElement: HTMLVideoElement;
@@ -46,6 +49,10 @@
 	// grid and the current video dimensions, so its echo differs from the stored
 	// value; writing it back would mark loaded profiles as modified.
 	let applyingSelection = false;
+
+	// Minimap + human label are drawn from normalized 0–1 fractions, not the
+	// pixel coordinates in `absolute` (§8).
+	const roiRelative = $derived(selection?.selectionData?.relative);
 
 	// Handle selection changes from the selector
 	function handleSelectorChange(selectionData: VideoAreaSelectionData) {
@@ -87,20 +94,6 @@
 		if (onEndTimeChange) onEndTimeChange(undefined);
 	}
 
-	function handleStartInput(event: Event) {
-		const value = parseFloat((event.target as HTMLInputElement).value);
-		if (onStartTimeChange) {
-			onStartTimeChange(isNaN(value) ? undefined : value * 1000);
-		}
-	}
-
-	function handleEndInput(event: Event) {
-		const value = parseFloat((event.target as HTMLInputElement).value);
-		if (onEndTimeChange) {
-			onEndTimeChange(isNaN(value) ? undefined : value * 1000);
-		}
-	}
-
 	const resetSelection = () => {
 		selection = undefined;
 		onChangeCallback(undefined);
@@ -134,6 +127,7 @@
 			const updateDuration = () => {
 				if (videoElement.duration && !isNaN(videoElement.duration)) {
 					videoDuration = videoElement.duration;
+					onDurationChange?.(videoElement.duration);
 				}
 			};
 
@@ -182,7 +176,7 @@
 	});
 </script>
 
-<div>
+<div class="vas-root">
 	<div class="video-container">
 		<!-- svelte-ignore a11y_media_has_caption -->
 		<video bind:this={videoElement} controls={!enabled} src={video}></video>
@@ -196,140 +190,122 @@
 			duration={videoDuration}
 		/>
 
-		<div class="time-controls">
-			<label>
-				Start (s):
-				<input
-					type="number"
-					inputmode="decimal"
-					step="0.1"
-					min="0"
-					value={startTimeMs !== undefined ? (startTimeMs / 1000).toFixed(2) : ''}
-					oninput={handleStartInput}
-					style="width: 70px;"
-				/>
-			</label>
-			<label style="margin-left: 8px;">
-				End (s):
-				<input
-					type="number"
-					inputmode="decimal"
-					step="0.1"
-					min="0"
-					value={endTimeMs !== undefined ? (endTimeMs / 1000).toFixed(2) : ''}
-					oninput={handleEndInput}
-					style="width: 70px;"
-				/>
-			</label>
+		<div class="time-chips">
+			{#if startTimeMs !== undefined}
+				<span class="chip in"><span class="k">In</span><b>{formatPreciseTime(startTimeMs)}</b></span
+				>
+			{/if}
+			{#if endTimeMs !== undefined}
+				<span class="chip out"><span class="k">Out</span><b>{formatPreciseTime(endTimeMs)}</b></span
+				>
+			{/if}
 			<button
 				type="button"
 				class="btn"
 				onclick={setStartToCurrentTime}
-				title="Set start to current time"
+				title="Set In to the current playhead position">Set In to playhead</button
 			>
-				Set Start
-			</button>
 			<button
 				type="button"
 				class="btn"
 				onclick={setEndToCurrentTime}
-				title="Set end to current time"
+				title="Set Out to the current playhead position">Set Out</button
 			>
-				Set End
-			</button>
-			<button type="button" class="btn" onclick={clearTimes} title="Clear times"> Clear </button>
+			{#if startTimeMs !== undefined || endTimeMs !== undefined}
+				<button type="button" class="btn ghost" onclick={clearTimes}>Clear range</button>
+			{/if}
 		</div>
 	{/if}
 
 	{#if canRoi}
-		<div class="roi-controls">
-			<label for="roi-input"
-				>Region of interest <span
-					title="Play video to find frame with subtitles, enable selection, drag on video, switch back to view mode to confirm it covers all subtitles"
-					>ℹ️</span
-				>:</label
-			>
-			<span id="roi-input">{selection?.formatted ?? ''}</span>
-			{#if enabled}
-				<button class="btn" onclick={() => setEnabled(false)}>Disable selection</button>
+		<div class="roi-row">
+			{#if roiRelative}
+				<div class="roi-minimap" title={selection?.formatted ?? ''} aria-hidden="true">
+					<div
+						class="roi-minimap-box"
+						style="left: {roiRelative.left * 100}%; top: {roiRelative.top *
+							100}%; width: {roiRelative.width * 100}%; height: {roiRelative.height * 100}%;"
+					></div>
+				</div>
+				<div class="roi-label">
+					<div class="roi-title">
+						{describeRoi(roiRelative)}
+						<span class="field-hint">
+							· {Math.round(roiRelative.width * 100)}% × {Math.round(roiRelative.height * 100)}% of
+							frame</span
+						>
+					</div>
+					<div class="field-hint">Only this area is scanned — much faster</div>
+				</div>
 			{:else}
-				<button class="btn" onclick={() => setEnabled(true)}>Enable selection</button>
+				<div class="roi-label">
+					<div class="field-hint">Full frame is scanned — select a region to speed things up.</div>
+				</div>
 			{/if}
-			<button type="button" class="btn" onclick={() => resetSelection()}>Reset</button>
+			<button
+				type="button"
+				class="btn"
+				onclick={() => setEnabled(!enabled)}
+				title="Play the video to find a frame with subtitles, click Edit, drag on the video to select the region, then click Done"
+			>
+				{enabled ? 'Done' : 'Edit'}
+			</button>
+			{#if selection}
+				<button type="button" class="btn ghost" onclick={resetSelection}>Clear region</button>
+			{/if}
 		</div>
 	{/if}
 </div>
 
 <style>
+	.vas-root {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
 	.video-container {
 		max-width: 100%;
 	}
+
 	video {
 		max-width: 100%;
-		border: 1px solid #ccc;
-		border-radius: 8px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		box-shadow: var(--shadow);
+		display: block;
 	}
-	.roi-controls {
-		margin-top: 8px;
-	}
-	.time-controls {
-		margin-top: 8px;
+
+	.roi-row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		flex-wrap: wrap;
+		gap: 12px;
 	}
-	.time-controls label {
-		display: flex;
-		align-items: center;
-		gap: 4px;
+
+	.roi-minimap {
+		width: 64px;
+		height: 36px;
+		border-radius: 6px;
+		flex-shrink: 0;
+		border: 1px solid var(--border);
+		position: relative;
+		overflow: hidden;
+		background: var(--field);
 	}
-	.time-controls input {
-		padding: 4px 6px;
-		border: 1px solid #ccc;
-		border-radius: 4px;
-		font-size: 14px;
+
+	.roi-minimap-box {
+		position: absolute;
+		border: 1.5px solid var(--orange);
+		border-radius: 2px;
+		box-sizing: border-box;
 	}
-	.btn {
-		padding: 6px 12px;
-		background: #f0f0f0;
-		color: #333;
-		border: 1px solid #ddd;
-		border-radius: 4px;
-		cursor: pointer;
-		font-size: 14px;
+
+	.roi-label {
+		flex: 1;
+		min-width: 0;
 	}
-	.btn:hover {
-		background: #e0e0e0;
-	}
-	.btn:active {
-		background: #d0d0d0;
-	}
-	@media (prefers-color-scheme: dark) {
-		video {
-			border-color: #555;
-		}
-		.time-controls input {
-			background: #333;
-			border-color: #555;
-			color: #eee;
-		}
-		.btn {
-			background: #444;
-			color: #eee;
-			border-color: #666;
-		}
-		.btn:hover {
-			background: #555;
-		}
-		.btn:active {
-			background: #444;
-		}
-		.roi-controls button {
-			background: #444;
-			color: #eee;
-			border-color: #666;
-		}
+
+	.roi-title {
+		font-weight: 500;
 	}
 </style>

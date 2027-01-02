@@ -2,7 +2,6 @@
 	import type { Substitution } from '$lib/backend-common';
 
 	let { substitutions = $bindable() }: { substitutions: Substitution[] } = $props();
-	let showSubstitutions = $state(false);
 	let testInput = $state('');
 
 	function addSubstitution() {
@@ -15,9 +14,9 @@
 		substitutions = newSubs;
 	}
 
-	function activeCount() {
-		return substitutions.filter((s: { regex: string }) => s.regex.trim() !== '').length;
-	}
+	const activeCount = $derived(
+		substitutions.filter((s: { regex: string }) => s.regex.trim() !== '').length
+	);
 
 	interface CompiledSubstitution {
 		regex: RegExp | null;
@@ -53,166 +52,121 @@
 	);
 </script>
 
-<div class="substitutions-wrapper">
-	<button
-		type="button"
-		class="toggle-subs-btn"
-		onclick={() => (showSubstitutions = !showSubstitutions)}
-	>
-		{showSubstitutions ? 'Hide' : 'Configure'} Substitutions ({activeCount()})
-	</button>
+<details class="substitutions">
+	<summary>Substitutions <span class="badge">{activeCount}</span></summary>
+	<div class="subs-body">
+		{#each substitutions as sub, i (sub)}
+			<div class="sub-row">
+				<input
+					class={['sub-input', { invalid: !!compiledSubstitutions[i]?.error }]}
+					bind:value={sub.regex}
+					placeholder="Regex pattern"
+					aria-label="Regex pattern {i + 1}"
+				/>
+				<span class="arrow" aria-hidden="true">→</span>
+				<input
+					class="sub-input"
+					bind:value={sub.replacement}
+					placeholder="Replacement"
+					aria-label="Replacement {i + 1}"
+				/>
+				<button
+					type="button"
+					class="btn ghost danger sub-remove"
+					onclick={() => removeSubstitution(i)}
+					aria-label="Remove substitution {i + 1}"
+				>
+					✕
+				</button>
+			</div>
+		{/each}
+		<div>
+			<button type="button" class="btn" onclick={addSubstitution}>+ Add substitution</button>
+		</div>
 
-	{#if showSubstitutions}
-		<div class="substitutions-container">
-			{#each substitutions as sub, i (sub)}
-				<div class="row substitution-row">
-					<input
-						class={['sub-input', { invalid: !!compiledSubstitutions[i]?.error }]}
-						bind:value={sub.regex}
-						placeholder="Regex Pattern"
-					/>
-					<span>→</span>
-					<input class="sub-input" bind:value={sub.replacement} placeholder="Replacement" />
-					<button type="button" onclick={() => removeSubstitution(i)}>X</button>
-				</div>
-			{/each}
-			<button type="button" onclick={addSubstitution}> Add Substitution </button>
-
-			<div class="tester">
-				<span class="tester-label">Tester</span>
+		<div class="tester">
+			<div>
+				<label for="test-input">Test input</label>
 				<textarea
+					id="test-input"
 					bind:value={testInput}
 					rows="3"
 					placeholder="Paste example text here"
-					aria-label="Test input"
 				></textarea>
-				{#if errorText}
-					<span class="tester-error">{errorText}</span>
-				{/if}
-				<textarea value={testOutput} rows="3" readonly placeholder="Result" aria-label="Test output"
+			</div>
+			<div>
+				<label for="test-output">Result</label>
+				<textarea id="test-output" value={testOutput} rows="3" readonly placeholder="Result"
 				></textarea>
 			</div>
 		</div>
-	{/if}
-</div>
+		{#if errorText}
+			<div class="regex-error">{errorText}</div>
+		{/if}
+	</div>
+</details>
 
 <style>
-	.substitutions-wrapper {
-		width: 100%;
-		max-width: 600px;
+	.subs-body {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		margin-bottom: 1rem;
+		gap: 10px;
+		margin-top: 12px;
 	}
 
-	.substitutions-container {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		align-items: center;
-		width: 100%;
-		padding: 1rem;
-		border: 1px solid #ccc;
-		border-radius: 8px;
-		margin-top: 0.5rem;
-	}
-
-	.substitution-row {
+	.sub-row {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		width: 100%;
 	}
 
 	.sub-input {
 		flex: 1;
 		min-width: 0;
+		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+		font-size: 12px;
 	}
 
-	.toggle-subs-btn {
-		background: none;
-		border: none;
-		color: #666;
-		text-decoration: underline;
-		cursor: pointer;
-		font-size: 0.9rem;
-		padding: 0.5rem;
+	.sub-input.invalid {
+		border-color: var(--red);
 	}
 
-	.toggle-subs-btn:hover {
-		color: #333;
+	.arrow {
+		color: var(--text-3);
+	}
+
+	.sub-remove {
+		padding: 6px 10px;
+		flex-shrink: 0;
 	}
 
 	.tester {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 8px;
-		width: 100%;
-		margin-top: 4px;
-		padding-top: 12px;
-		border-top: 1px solid #e0e0e0;
 	}
 
-	.tester-label {
-		align-self: flex-start;
-		font-size: 0.85rem;
-		color: #666;
+	.tester label {
+		font-size: 11px;
+		color: var(--text-3);
+		display: block;
+		margin-bottom: 3px;
 	}
 
 	.tester textarea {
 		width: 100%;
-		box-sizing: border-box;
-		border: 1px solid #ccc;
-		border-radius: 8px;
-		padding: 8px;
-		font-family: inherit;
-		font-size: 0.9rem;
 		resize: vertical;
-		color: inherit;
-		background-color: #ffffff;
+		min-height: 56px;
+		font-size: 12px;
 	}
 
 	.tester textarea[readonly] {
-		background-color: #f0f0f0;
+		background: var(--card-2);
 	}
 
-	.tester-error {
-		align-self: flex-start;
-		color: #c0392b;
-		font-size: 0.8rem;
+	.regex-error {
+		color: var(--red);
+		font-size: 12px;
 		white-space: pre-line;
-	}
-
-	.sub-input.invalid {
-		border-color: #c0392b;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		.toggle-subs-btn {
-			color: #aaa;
-		}
-		.toggle-subs-btn:hover {
-			color: #fff;
-		}
-		.tester {
-			border-top-color: #444;
-		}
-		.tester-label {
-			color: #aaa;
-		}
-		.tester textarea {
-			background-color: #0f0f0f98;
-			border-color: #555;
-		}
-		.tester textarea[readonly] {
-			background-color: #1c1c1c;
-		}
-		.tester-error {
-			color: #e74c3c;
-		}
-		.sub-input.invalid {
-			border-color: #e74c3c;
-		}
 	}
 </style>

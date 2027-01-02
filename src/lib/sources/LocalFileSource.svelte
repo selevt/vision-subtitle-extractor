@@ -3,12 +3,11 @@
 	import type { VideoFile } from '$lib/file-source';
 
 	interface Props {
-		fileName?: string;
 		isDragging?: boolean;
 		onAcquired: (file: VideoFile) => void;
 	}
 
-	let { fileName = '', isDragging = false, onAcquired }: Props = $props();
+	let { isDragging = false, onAcquired }: Props = $props();
 
 	async function handleFileSelect() {
 		const selected = await open({
@@ -22,101 +21,62 @@
 		});
 
 		if (selected) {
-			filePath = selected as string;
+			const filePath = selected as string;
 			const parts = filePath.split('/');
 			onAcquired({ filePath, fileName: parts[parts.length - 1] });
 		}
 	}
-
-	let filePath = '';
 </script>
 
-<div class="file-drop-area {isDragging ? 'dragging' : ''}">
-	<button
-		type="button"
-		class="file-input-container"
-		onclick={handleFileSelect}
-		onkeydown={(e) => e.key === 'Enter' && handleFileSelect()}
+<button type="button" class="dropzone {isDragging ? 'drag' : ''}" onclick={handleFileSelect}>
+	<svg
+		width="30"
+		height="30"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="1.5"
+		aria-hidden="true"
 	>
-		<span class="file-input-label">
-			{fileName ? fileName : 'Click to choose a video file or drag and drop'}
-		</span>
-	</button>
-</div>
+		<path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+		<path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" />
+	</svg>
+	<span class="big">Drop a video file here</span>
+	<span>or click to browse — mp4, mov, mkv, avi, m4v</span>
+</button>
 
 <style>
-	.file-drop-area {
-		width: 100%;
-		max-width: 600px;
-		margin: 0 auto;
-		padding: 2rem;
-		border-radius: 8px;
-		border: 2px dashed #ccc;
-		transition: all 0.3s ease;
-		background-color: #ffffff;
-		box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
-		box-sizing: border-box;
-	}
-
-	.file-drop-area.dragging {
-		border-color: #396cd8;
-		background-color: rgba(57, 108, 216, 0.05);
-	}
-
-	.file-input-container {
-		position: relative;
+	.dropzone {
+		border: 2px dashed var(--border);
+		border-radius: var(--radius);
+		padding: 28px;
 		text-align: center;
+		color: var(--text-2);
 		cursor: pointer;
-		padding: 1rem;
-		border-radius: 8px;
-		background-color: rgba(0, 0, 0, 0.03);
-		transition: all 0.2s ease;
+		transition: all 0.15s;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
 		width: 100%;
-		overflow: hidden;
+		font: inherit;
+		background: transparent;
 	}
 
-	.file-input-container:hover {
-		background-color: rgba(57, 108, 216, 0.1);
+	.dropzone:hover,
+	.dropzone.drag {
+		border-color: var(--accent);
+		color: var(--text);
+		background: color-mix(in srgb, var(--accent) 8%, transparent);
 	}
 
-	.file-input-label {
-		display: block;
-		font-size: 1em;
-		color: #666;
-		cursor: pointer;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		min-height: 1.5rem;
-		width: 100%;
+	.dropzone .big {
+		font-size: 15px;
+		font-weight: 500;
+		color: var(--text);
 	}
 
-	.file-input-label::before {
-		content: '📁 ';
-		margin-right: 0.5rem;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		.file-drop-area {
-			background-color: #1a1a1a;
-			border-color: #444;
-		}
-
-		.file-drop-area.dragging {
-			border-color: #24c8db;
-			background-color: rgba(36, 200, 219, 0.1);
-		}
-
-		.file-input-container {
-			background-color: rgba(255, 255, 255, 0.05);
-		}
-
-		.file-input-container:hover {
-			background-color: rgba(36, 200, 219, 0.15);
-		}
-
-		.file-input-label {
-			color: #aaa;
-		}
+	.dropzone svg {
+		opacity: 0.7;
 	}
 </style>

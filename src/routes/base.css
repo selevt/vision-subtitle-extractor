@@ -1,12 +1,30 @@
+/* Design tokens — values copied from ui-prototypes/a-refined.html (v3.2).
+   Dark is the :root default; light overrides follow the system theme
+   (the prototype's data-theme attribute was only a demo toggle). */
 :root {
-	font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
-	font-size: 16px;
-	line-height: 24px;
-	font-weight: 400;
+	--bg: #1c1c1e;
+	--card: #2c2c2e;
+	--card-2: #3a3a3c;
+	--field: #1c1c1e;
+	--border: #3f3f42;
+	--text: #f5f5f7;
+	--text-2: #a1a1a6;
+	--text-3: #98989d;
+	--accent: #0a84ff;
+	--accent-hover: #3d9bff;
+	--accent-fill: #0071e3;
+	--accent-fill-hover: #0a84ff;
+	--surface-hover: #4a4a4e;
+	--seg-track: #1c1c1e;
+	--green: #30d158;
+	--red: #ff453a;
+	--orange: #ff9f0a;
+	--on-accent: #000000;
+	--radius: 12px;
+	--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
 
-	color: #0f0f0f;
-	background-color: #f6f6f6;
-
+	font-family:
+		-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
 	font-synthesis: none;
 	text-rendering: optimizeLegibility;
 	-webkit-font-smoothing: antialiased;
@@ -14,68 +32,430 @@
 	-webkit-text-size-adjust: 100%;
 }
 
-a {
-	font-weight: 500;
-	color: #646cff;
-	text-decoration: inherit;
+@media (prefers-color-scheme: light) {
+	:root {
+		--bg: #f5f5f7;
+		--card: #ffffff;
+		--card-2: #f0f0f2;
+		--field: #ffffff;
+		--border: #d9d9de;
+		--text: #1d1d1f;
+		--text-2: #6e6e73;
+		--text-3: #6e6e73;
+		--accent: #0071e3;
+		--accent-hover: #0077ed;
+		--accent-fill: #0071e3;
+		--accent-fill-hover: #0077ed;
+		--surface-hover: #e4e4e9;
+		--seg-track: #e9e9ee;
+		--green: #1f7a33;
+		--red: #d70015;
+		--orange: #b25000;
+		--on-accent: #ffffff;
+		--shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.06);
+	}
 }
 
-a:hover {
-	color: #535bf2;
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
 }
 
-label {
-	margin-right: 8px;
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-size: 14px;
+	line-height: 1.45;
+	min-height: 100vh;
 }
 
-input[type='text'],
-input[type='number'],
-select,
+/* ---------- controls ---------- */
+
 button {
-	border-radius: 8px;
-	border: 1px solid transparent;
-	padding: 0.6em 1.2em;
-	font-size: 1em;
-	font-weight: 500;
-	font-family: inherit;
-	color: #0f0f0f;
-	background-color: #ffffff;
-	transition: border-color 0.25s;
-	box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
-}
-button:disabled {
-	opacity: 0.5;
+	font: inherit;
+	cursor: pointer;
+	border: none;
+	background: none;
+	color: inherit;
+	padding: 0;
 }
 
-button:not(:disabled) {
+button:disabled {
+	cursor: default;
+}
+
+:where(button, summary, select, input, textarea, [tabindex]):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 14px;
+	border-radius: 8px;
+	background: var(--card-2);
+	border: 1px solid var(--border);
+	font-weight: 500;
+	font-size: 13px;
+	color: var(--text);
+	transition: background 0.15s;
+	white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+	background: var(--surface-hover);
+}
+
+.btn.primary {
+	background: var(--accent-fill);
+	border-color: transparent;
+	color: #fff;
+	padding: 9px 22px;
+	font-size: 14px;
+	font-weight: 600;
+	border-radius: 9px;
+}
+
+.btn.primary:hover:not(:disabled) {
+	background: var(--accent-fill-hover);
+}
+
+.btn.primary:disabled {
+	background: var(--card-2);
+	color: var(--text-3);
+}
+
+.btn.ghost {
+	background: transparent;
+	border-color: transparent;
+	color: var(--text-2);
+}
+
+.btn.ghost:hover:not(:disabled) {
+	color: var(--text);
+	background: var(--card-2);
+}
+
+.btn.danger {
+	color: var(--red);
+}
+
+.segmented {
+	display: inline-flex;
+	background: var(--seg-track);
+	border: 1px solid var(--border);
+	border-radius: 9px;
+	padding: 2px;
+	gap: 2px;
+	align-self: flex-start;
+}
+
+.segmented button {
+	padding: 5px 16px;
+	border-radius: 7px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--text-2);
+}
+
+.segmented button.active {
+	background: var(--card-2);
+	color: var(--text);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+@media (prefers-color-scheme: light) {
+	.segmented button.active {
+		background: #fff;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	}
+}
+
+/* One definition for every text-entry control. :where() keeps specificity at
+   zero so component-level tweaks (monospace regex font, smaller menu inputs,
+   readonly backgrounds) still win. input:not([type]) covers inputs whose type
+   defaults to text without an explicit attribute — attribute selectors alone
+   would miss those and leave them with the UA default (white) styling. */
+:where(
+	select,
+	input:not([type]),
+	input[type='text'],
+	input[type='number'],
+	input[type='url'],
+	input[type='search'],
+	input[type='email'],
+	input[type='tel'],
+	input[type='password'],
+	textarea
+) {
+	font: inherit;
+	font-size: 13px;
+	color: var(--text);
+	background-color: var(--field);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 6px 10px;
+}
+
+/* WebKit's native-appearance select ignores vertical padding and renders
+   shorter than every other control — normalize it to the same box model and
+   draw our own chevron in the token colors. */
+select {
+	appearance: none;
+	-webkit-appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398989d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 10px center;
+	padding-right: 30px;
+}
+
+@media (prefers-color-scheme: light) {
+	select {
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	}
+}
+
+/* Custom range slider: native accent-color renders a light-gray track that
+   clashes with dark mode. Track and thumb use tokens (same design language as
+   the switch). The filled portion is driven by the --fill custom property set
+   from +page.svelte on WebKit, and by ::-moz-range-progress on Firefox. */
+input[type='range'] {
+	appearance: none;
+	-webkit-appearance: none;
+	flex: 1;
+	min-width: 0;
+	height: 24px;
+	margin: 0;
+	padding: 0;
+	background: transparent;
 	cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-	border-color: #396cd8;
+input[type='range']::-webkit-slider-runnable-track {
+	height: 6px;
+	border-radius: 3px;
+	background: linear-gradient(
+		to right,
+		var(--accent) var(--fill, 0%),
+		var(--card-2) var(--fill, 0%)
+	);
 }
-button:active:not(:disabled) {
-	border-color: #396cd8;
-	background-color: #e8e8e8;
+
+input[type='range']::-webkit-slider-thumb {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 16px;
+	height: 16px;
+	margin-top: -5px; /* center the 16px thumb on the 6px track */
+	border: none;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		color: #f6f6f6;
-		background-color: #2f2f2f;
-	}
+input[type='range']::-moz-range-track {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--card-2);
+}
 
-	a:hover {
-		color: #24c8db;
-	}
+input[type='range']::-moz-range-progress {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--accent);
+}
 
-	input,
-	select,
-	button {
-		color: #ffffff;
-		background-color: #0f0f0f98;
-	}
-	button:active {
-		background-color: #0f0f0f69;
+input[type='range']::-moz-range-thumb {
+	width: 16px;
+	height: 16px;
+	border: none;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.field-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.field-row > label,
+.field-row > .field-label {
+	width: 130px;
+	flex-shrink: 0;
+	color: var(--text-2);
+	font-size: 13px;
+}
+
+.field-hint {
+	color: var(--text-3);
+	font-size: 12px;
+}
+
+.switch {
+	position: relative;
+	width: 38px;
+	height: 22px;
+	flex-shrink: 0;
+	display: inline-block;
+}
+
+.switch input {
+	opacity: 0;
+	width: 100%;
+	height: 100%;
+	position: absolute;
+	margin: 0;
+	cursor: pointer;
+}
+
+.switch .track {
+	position: absolute;
+	inset: 0;
+	border-radius: 11px;
+	background: var(--card-2);
+	border: 1px solid var(--border);
+	transition: background 0.15s;
+	pointer-events: none;
+}
+
+.switch .track::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+	transition: transform 0.15s;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.switch input:checked + .track {
+	background: var(--green);
+	border-color: transparent;
+}
+
+.switch input:checked + .track::after {
+	transform: translateX(16px);
+}
+
+.switch input:focus-visible + .track {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* ---------- disclosures ---------- */
+
+details {
+	border-top: 1px solid var(--border);
+	padding-top: 12px;
+}
+
+summary {
+	cursor: pointer;
+	font-weight: 500;
+	font-size: 13px;
+	color: var(--text-2);
+	list-style: none;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+summary::-webkit-details-marker {
+	display: none;
+}
+
+summary::before {
+	content: '▸';
+	transition: transform 0.15s;
+	font-size: 11px;
+}
+
+details[open] summary::before {
+	transform: rotate(90deg);
+}
+
+summary:hover {
+	color: var(--text);
+}
+
+.badge {
+	background: var(--card-2);
+	border: 1px solid var(--border);
+	color: var(--text-2);
+	font-size: 11px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	font-weight: 600;
+}
+
+/* ---------- chips ---------- */
+
+.time-chips {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	background: var(--field);
+	border: 1px solid var(--border);
+	padding: 4px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.chip b {
+	font-weight: 600;
+}
+
+.chip .k {
+	color: var(--text-3);
+}
+
+.chip.in b {
+	color: var(--green);
+}
+
+.chip.out b {
+	color: var(--red);
+}
+
+/* ---------- view transitions (§7.2) ----------
+   ::view-transition-* pseudo-elements are outside the component DOM, so
+   these rules must live in the global stylesheet. Name only stable regions
+   that exist in both states; never assign the same name to two live elements. */
+.card-source {
+	view-transition-name: source-card;
+}
+
+.runbar {
+	view-transition-name: run-bar;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 220ms;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
 	}
 }

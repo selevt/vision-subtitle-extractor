@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { VideoAreaSelector } from 'video-area-selection';
+	import { formatDuration } from '$lib/format';
 
 	let {
 		selector,
@@ -105,7 +106,6 @@
 {#if selector}
 	<div class="timeline-controls">
 		<!-- svelte-ignore a11y_click_events_have_key_events -->
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			bind:this={timelineScrubber}
 			class="timeline-scrubber"
@@ -141,6 +141,11 @@
 			{/if}
 
 			{#if startPosition >= 0}
+				<span
+					class="tl-flag in"
+					style="left: {Math.min(100, Math.max(0, startPosition))}%"
+					aria-hidden="true">IN</span
+				>
 				<button
 					class="time-marker time-marker-start"
 					style="left: {Math.min(100, Math.max(0, startPosition))}%"
@@ -151,6 +156,11 @@
 			{/if}
 
 			{#if endPosition >= 0}
+				<span
+					class="tl-flag out"
+					style="left: {Math.min(100, Math.max(0, endPosition))}%"
+					aria-hidden="true">OUT</span
+				>
 				<button
 					class="time-marker time-marker-end"
 					style="left: {Math.min(100, Math.max(0, endPosition))}%"
@@ -160,63 +170,100 @@
 				></button>
 			{/if}
 		</div>
+		<div class="tl-times" aria-hidden="true">
+			<span>0:00</span>
+			<span>{formatDuration(duration)}</span>
+		</div>
 	</div>
 {/if}
 
 <style>
 	.timeline-controls {
 		width: 100%;
-		margin-top: 8px;
-		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
 	}
+
 	.timeline-scrubber {
-		height: 20px;
+		height: 22px;
 		width: 100%;
 		position: relative;
 		cursor: pointer;
-		background: var(--timeline-bg, rgba(0, 0, 0, 0.1));
-		border-radius: 4px;
-		overflow: visible;
+		background: var(--field);
+		border: 1px solid var(--border);
+		border-radius: 6px;
 		outline: none;
 	}
-	.timeline-scrubber:focus {
-		outline: 2px solid #2196f3;
-		outline-offset: 2px;
-	}
+
 	.timeline-background {
 		position: absolute;
 		top: 0;
 		left: 0;
 		right: 0;
 		bottom: 0;
-		background: linear-gradient(to right, var(--tick-color, #ddd), var(--tick-color, #ddd));
+		background: linear-gradient(to right, var(--border), var(--border));
 		background-size: 10px 1px;
 		background-repeat: repeat-x;
+		opacity: 0.4;
+		border-radius: 6px;
+		pointer-events: none;
 	}
+
 	.timeline-playhead {
 		position: absolute;
-		top: 0;
+		top: -3px;
+		bottom: -3px;
 		width: 2px;
-		height: 100%;
-		background: #2196f3;
+		background: var(--accent);
 		transform: translateX(-50%);
 		z-index: 10;
 		cursor: pointer;
+		pointer-events: none;
 	}
+
 	.timeline-selected-range {
 		position: absolute;
 		top: 0;
-		height: 100%;
-		background: rgba(76, 175, 80, 0.3);
+		bottom: 0;
+		background: color-mix(in srgb, var(--green) 25%, transparent);
+		border-left: 2px solid var(--green);
+		border-right: 2px solid var(--red);
+		border-radius: 4px;
 		pointer-events: none;
 		z-index: 5;
-		border-radius: 2px;
 	}
+
+	/* Text flags: IN/OUT are never color-only (§7.4). pointer-events: none so
+	   they never block the marker buttons' click-to-seek. */
+	.tl-flag {
+		position: absolute;
+		top: 3px;
+		font-size: 10px;
+		font-weight: 700;
+		padding: 0 4px;
+		border-radius: 3px;
+		color: var(--on-accent);
+		pointer-events: none;
+		z-index: 7;
+	}
+
+	.tl-flag.in {
+		background: var(--green);
+		transform: translateX(4px);
+	}
+
+	.tl-flag.out {
+		background: var(--red);
+		transform: translateX(calc(-100% - 4px));
+	}
+
+	/* 24px-wide hit area over the 3px visual line (§7.4) */
 	.time-marker {
 		position: absolute;
-		top: 0;
-		width: 2px;
-		height: 100%;
+		top: -3px;
+		bottom: -3px;
+		width: 24px;
 		transform: translateX(-50%);
 		z-index: 8;
 		cursor: pointer;
@@ -225,31 +272,32 @@
 		padding: 0;
 		margin: 0;
 	}
-	.time-marker:hover {
-		width: 4px;
-		z-index: 9;
+
+	.time-marker::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 0;
+		bottom: 0;
+		width: 3px;
+		transform: translateX(-50%);
+		border-radius: 2px;
+		background: var(--green);
 	}
-	.time-marker:focus {
-		outline: none;
+
+	.time-marker-end::after {
+		background: var(--red);
 	}
-	.time-marker-start {
-		background: #4caf50;
+
+	.time-marker:hover::after {
+		width: 5px;
 	}
-	.time-marker-start:hover {
-		background: #66bb6a;
-	}
-	.time-marker-end {
-		background: #f44336;
-	}
-	.time-marker-end:hover {
-		background: #ef5350;
-	}
-	@media (prefers-color-scheme: dark) {
-		.timeline-scrubber {
-			background: var(--timeline-bg, rgba(255, 255, 255, 0.05));
-		}
-		.timeline-background {
-			--tick-color: #555;
-		}
+
+	.tl-times {
+		display: flex;
+		justify-content: space-between;
+		color: var(--text-3);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
 	}
 </style>
