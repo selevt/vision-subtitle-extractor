@@ -118,10 +118,10 @@
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleWindowKeydown} />
 
-<div class="profiles" bind:this={rootEl}>
+<div class="profiles up" bind:this={rootEl}>
 	<button
 		type="button"
-		class="profile-btn"
+		class="btn profile-btn"
 		onclick={toggle}
 		title={activeProfile
 			? isModified
@@ -156,8 +156,7 @@
 				{#each filteredProfiles as name (name)}
 					<button
 						type="button"
-						class="menu-item"
-						class:current={name === activeProfile}
+						class={['menu-item', { current: name === activeProfile }]}
 						onclick={() => select(name)}
 					>
 						{name}
@@ -206,16 +205,12 @@
 
 <style>
 	.profiles {
-		position: fixed;
-		top: 12px;
-		right: 16px;
+		position: relative;
+		flex-shrink: 0;
 		z-index: 100;
 	}
 
 	.profile-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
 		max-width: 280px;
 	}
 
@@ -237,19 +232,33 @@
 
 	.menu {
 		position: absolute;
-		top: calc(100% + 4px);
+		top: calc(100% + 6px);
 		right: 0;
-		min-width: 220px;
-		max-width: 300px;
-		background: #ffffff;
-		border: 1px solid #ddd;
-		border-radius: 8px;
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+		width: 240px;
+		z-index: 100;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 		padding: 6px;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 2px;
 		text-align: left;
+	}
+
+	/* Menu opens upward + left-aligned when the picker sits in the bottom bar */
+	.profiles.up .menu {
+		top: auto;
+		bottom: calc(100% + 6px);
+		left: 0;
+		right: auto;
+	}
+
+	@media (prefers-color-scheme: light) {
+		.menu {
+			box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+		}
 	}
 
 	.menu-list {
@@ -268,21 +277,21 @@
 		padding: 6px 10px;
 		background: none;
 		border: none;
-		border-radius: 4px;
-		box-shadow: none;
+		border-radius: 6px;
 		text-align: left;
 		cursor: pointer;
-		font-size: 14px;
+		font-size: 13px;
 		font-weight: 400;
+		color: var(--text);
 	}
 
 	.menu-item:hover:not(:disabled) {
-		background: #f0f0f0;
-		border-color: transparent;
+		background: var(--card-2);
 	}
 
 	.menu-item:disabled {
 		cursor: default;
+		color: var(--text-3);
 	}
 
 	.menu-item.current {
@@ -290,7 +299,7 @@
 	}
 
 	.menu-item.danger {
-		color: #b33333;
+		color: var(--red);
 	}
 
 	.save-btn {
@@ -299,27 +308,24 @@
 	}
 
 	.modified {
-		color: #b8860b;
+		color: var(--orange);
 	}
 
 	.empty {
 		padding: 6px 10px;
-		color: #999999;
+		color: var(--text-3);
 		font-size: 13px;
 	}
 
 	.menu-sep {
-		border-top: 1px solid #e5e5e5;
-		margin: 2px 0;
+		border-top: 1px solid var(--border);
+		margin: 4px 0;
 	}
 
 	.filter-input,
 	.name-input {
 		padding: 4px 8px;
-		border: 1px solid #ccc;
-		border-radius: 4px;
-		box-shadow: none;
-		font-size: 14px;
+		font-size: 13px;
 	}
 
 	.filter-input {
@@ -336,40 +342,5 @@
 	.name-input {
 		flex: 1;
 		min-width: 0;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		.menu {
-			background: #2a2a2a;
-			border-color: #555;
-		}
-
-		.menu-item:hover:not(:disabled) {
-			background: #3a3a3a;
-			border-color: transparent;
-		}
-
-		.menu-item.danger {
-			color: #e66666;
-		}
-
-		.modified {
-			color: #daa520;
-		}
-
-		.empty {
-			color: #888888;
-		}
-
-		.menu-sep {
-			border-top-color: #444;
-		}
-
-		.filter-input,
-		.name-input {
-			background: #333;
-			border-color: #555;
-			color: #eee;
-		}
 	}
 </style>

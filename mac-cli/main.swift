@@ -258,12 +258,13 @@ struct SubtitleExtractorCLI: ParsableCommand {
                     logger: logger
                 )
                 try await extractor.prepare()
-                let success = try await extractor.extractSubtitles()
-                if success {
+                let wroteFile = try await extractor.extractSubtitles()
+                if wroteFile {
                     logger.info("Subtitle extraction completed successfully")
                 } else {
-                    logger.info("Subtitle extraction failed")
+                    logger.info("Subtitle extraction completed but no subtitles were detected")
                 }
+                Foundation.exit(0)
             } catch {
                 logger.error("Error during subtitle extraction: \(error.localizedDescription)")
                 logger.error("Error type: \(type(of: error))")
@@ -273,8 +274,11 @@ struct SubtitleExtractorCLI: ParsableCommand {
                     logger.error("NSError code: \(nsError.code)")
                     logger.error("NSError userInfo: \(nsError.userInfo)")
                 }
+                // Non-zero exit signals extraction failure to the caller. This is
+                // part of the backend contract (every backend should honor it),
+                // not output policy.
+                Foundation.exit(1)
             }
-            Foundation.exit(0)
         }
         dispatchMain()
     }
@@ -342,8 +346,7 @@ class SubtitleExtractor {
         await processFrames()
         
         logger.info("Processing complete. Generating SRT file...")
-        writeSubtitlesToFile()
-        return true
+        return try writeSubtitlesToFile()
     }
     
     private func processFrames() async {
@@ -527,10 +530,10 @@ class SubtitleExtractor {
     
     // MARK: - SRT File Generation
     
-    private func writeSubtitlesToFile() {
+    private func writeSubtitlesToFile() throws -> Bool {
         guard !subtitles.isEmpty else {
             logger.info("No subtitles were detected in the video")
-            return
+            return false
         }
 
         var mergedSubtitles: [Subtitle] = []
@@ -595,12 +598,9 @@ class SubtitleExtractor {
             srtContent += "\(subtitle.text)\n\n"
         }
 
-        do {
-            try srtContent.write(toFile: outputPath, atomically: true, encoding: .utf8)
-            logger.info("Successfully wrote \(mergedSubtitles.count) subtitles to \(outputPath)")
-        } catch {
-            logger.error("Error writing SRT file: \(error.localizedDescription)")
-        }
+        try srtContent.write(toFile: outputPath, atomically: true, encoding: .utf8)
+        logger.info("Successfully wrote \(mergedSubtitles.count) subtitles to \(outputPath)")
+        return true
     }
     
     // MARK: - Utility Functions

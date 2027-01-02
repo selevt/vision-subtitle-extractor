@@ -1,12 +1,17 @@
 <script lang="ts">
 	import type { VideoFile } from '$lib/file-source';
 	import { downloadYouTubeVideo, type DownloadProgress } from '$lib/sources/youtube';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { slide } from 'svelte/transition';
 
 	interface Props {
 		onAcquired: (file: VideoFile) => void;
 	}
 
 	let { onAcquired }: Props = $props();
+
+	// Conditional blocks slide open/closed instead of jumping the layout
+	const slideParams = $derived({ duration: prefersReducedMotion.current ? 0 : 200 });
 
 	let url = $state('');
 	let isDownloading = $state(false);
@@ -43,20 +48,22 @@
 <div class="youtube-source">
 	<div class="url-row">
 		<input
+			type="url"
 			bind:value={url}
 			placeholder="https://www.youtube.com/watch?v=..."
 			disabled={isDownloading}
 			onkeydown={(e) => e.key === 'Enter' && !isDownloading && handleDownload()}
+			aria-label="YouTube URL"
 		/>
-		<button type="button" onclick={handleDownload} disabled={isDownloading}>
-			{isDownloading ? 'Downloading...' : 'Download'}
+		<button type="button" class="btn" onclick={handleDownload} disabled={isDownloading}>
+			{isDownloading ? 'Downloading…' : 'Download'}
 		</button>
 	</div>
 
 	{#if isDownloading || progressFraction > 0}
-		<div class="progress-section">
-			<div class="progress-bar-outer">
-				<div class="progress-bar-inner" style="width: {Math.round(progressFraction * 100)}%"></div>
+		<div class="progress-section" transition:slide={slideParams}>
+			<div class="progress-track">
+				<div class="progress-fill" style="width: {Math.round(progressFraction * 100)}%"></div>
 			</div>
 			<div class="progress-info">
 				<span>{status}</span>
@@ -66,18 +73,16 @@
 	{/if}
 
 	{#if error}
-		<p class="error-text">{error}</p>
+		<p class="error-text" transition:slide={slideParams}>{error}</p>
 	{/if}
 </div>
 
 <style>
 	.youtube-source {
 		width: 100%;
-		max-width: 600px;
-		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
+		gap: 12px;
 	}
 
 	.url-row {
@@ -87,68 +92,46 @@
 
 	.url-row input {
 		flex: 1;
+		min-width: 0;
 	}
 
 	.url-row input:disabled {
 		opacity: 0.5;
 	}
 
-	.url-row button {
-		white-space: nowrap;
-	}
-
 	.progress-section {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
+		gap: 6px;
 	}
 
-	.progress-bar-outer {
-		width: 90%;
-		max-width: 400px;
-		height: 18px;
-		background: #e0e0e0;
-		border-radius: 10px;
+	.progress-track {
+		height: 8px;
+		border-radius: 4px;
+		background: var(--field);
+		border: 1px solid var(--border);
 		overflow: hidden;
-		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 	}
 
-	.progress-bar-inner {
+	.progress-fill {
 		height: 100%;
-		background: linear-gradient(90deg, #396cd8 0%, #24c8db 100%);
-		border-radius: 10px 0 0 10px;
-		transition: width 0.3s cubic-bezier(0.4, 1.3, 0.6, 1);
+		background: var(--accent);
+		border-radius: 4px;
+		transition: width 0.3s;
 	}
 
 	.progress-info {
 		display: flex;
-		gap: 1.5em;
-		font-size: 1em;
-		color: #444;
+		justify-content: space-between;
+		gap: 12px;
+		font-size: 12px;
+		color: var(--text-2);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.error-text {
-		color: #d32f2f;
-		font-size: 0.9em;
+		color: var(--red);
+		font-size: 12px;
 		margin: 0;
-	}
-
-	@media (prefers-color-scheme: dark) {
-		.progress-bar-outer {
-			background: #222;
-		}
-
-		.progress-bar-inner {
-			background: linear-gradient(90deg, #24c8db 0%, #396cd8 100%);
-		}
-
-		.progress-info {
-			color: #ccc;
-		}
-
-		.error-text {
-			color: #f0706a;
-		}
 	}
 </style>

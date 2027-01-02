@@ -1,8 +1,23 @@
 <script lang="ts">
-	export let progress: number;
-	export let framesProcessed: number;
-	export let totalFrames: number;
-	export let elapsedMs: number;
+	let {
+		progress,
+		framesProcessed,
+		totalFrames,
+		elapsedMs
+	}: {
+		progress: number;
+		framesProcessed: number;
+		totalFrames: number;
+		elapsedMs: number;
+	} = $props();
+
+	// ETA derived from elapsed time and progress fraction (§5.2 step 4).
+	// Null until enough progress exists to make an estimate meaningful.
+	const etaMs = $derived(
+		progress > 0.01 && elapsedMs > 0
+			? (elapsedMs / Math.max(progress, 0.01)) * (1 - progress)
+			: null
+	);
 
 	function formatElapsed(ms: number): string {
 		const totalSeconds = Math.floor(ms / 1000);
@@ -13,58 +28,72 @@
 			.toString()
 			.padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 	}
+
+	function formatEta(ms: number): string {
+		const totalSeconds = Math.round(ms / 1000);
+		const hours = Math.floor(totalSeconds / 3600);
+		const minutes = Math.floor((totalSeconds % 3600) / 60);
+		const seconds = totalSeconds % 60;
+		return hours > 0
+			? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+			: `${minutes}:${seconds.toString().padStart(2, '0')}`;
+	}
 </script>
 
-<div class="progress-section">
-	<div class="progress-bar-outer">
-		<div class="progress-bar-inner" style="width: {Math.round(progress * 100)}%"></div>
+<div class="progress-wrap">
+	<div class="progress-top">
+		<span>
+			Extracting… frame {framesProcessed}{totalFrames > 0 ? ` / ${totalFrames}` : ''} · {formatElapsed(
+				elapsedMs
+			)} elapsed
+		</span>
+		<span>
+			{Math.round(progress * 100)}%{#if etaMs !== null}
+				· about {formatEta(etaMs)} left{/if}
+		</span>
 	</div>
-	<div class="progress-info">
-		<span>Frames processed: {framesProcessed} {totalFrames > 0 ? `/ ${totalFrames}` : ''}</span>
-		<span>Elapsed: {formatElapsed(elapsedMs)}</span>
-		<span>{Math.round(progress * 100)}%</span>
+	<div
+		class="progress-track"
+		role="progressbar"
+		aria-valuemin="0"
+		aria-valuemax="100"
+		aria-valuenow={Math.round(progress * 100)}
+		aria-label="Extraction progress"
+	>
+		<div class="progress-fill" style="width: {Math.round(progress * 100)}%"></div>
 	</div>
 </div>
 
 <style>
-	.progress-section {
+	.progress-wrap {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		margin: 1.5em 0 1em 0;
+		gap: 6px;
 	}
-	.progress-bar-outer {
-		width: 90%;
-		max-width: 400px;
-		height: 18px;
-		background: #e0e0e0;
-		border-radius: 10px;
-		overflow: hidden;
-		margin-bottom: 0.5em;
-		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-	}
-	.progress-bar-inner {
-		height: 100%;
-		background: linear-gradient(90deg, #396cd8 0%, #24c8db 100%);
-		border-radius: 10px 0 0 10px;
-		transition: width 0.3s cubic-bezier(0.4, 1.3, 0.6, 1);
-	}
-	.progress-info {
+
+	.progress-top {
 		display: flex;
-		gap: 1.5em;
-		font-size: 1em;
-		color: #444;
-		justify-content: center;
+		justify-content: space-between;
+		gap: 12px;
+		font-size: 12px;
+		color: var(--text-2);
+		font-variant-numeric: tabular-nums;
 	}
-	@media (prefers-color-scheme: dark) {
-		.progress-bar-outer {
-			background: #222;
-		}
-		.progress-bar-inner {
-			background: linear-gradient(90deg, #24c8db 0%, #396cd8 100%);
-		}
-		.progress-info {
-			color: #ccc;
-		}
+
+	.progress-track {
+		height: 8px;
+		border-radius: 4px;
+		background: var(--field);
+		border: 1px solid var(--border);
+		overflow: hidden;
+	}
+
+	.progress-fill {
+		height: 100%;
+		background: var(--accent);
+		border-radius: 4px;
+		transition: width 0.3s;
 	}
 </style>
